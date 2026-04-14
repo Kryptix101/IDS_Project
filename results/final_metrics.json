@@ -1,0 +1,25 @@
+{
+  "config": {
+    "architecture": "lstm",
+    "hidden_size": 128,
+    "num_layers": 2,
+    "dropout": 0.3,
+    "window_size": 10,
+    "batch_size": 512,
+    "lr": 0.001,
+    "epochs": 50,
+    "patience": 10,
+    "n_features": 70,
+    "random_seed": 42,
+    "sample_frac": 0.1,
+    "max_rows_per_file": 100000
+  },
+  "accuracy": 76.1655,
+  "precision": 28.0079,
+  "recall": 62.821,
+  "f1": 34.6821,
+  "roc_auc": NaN,
+  "mcc": 0.5464,
+  "fpr": 2.1765,
+  "fnr": 20.5123
+}

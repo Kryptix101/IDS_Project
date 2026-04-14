@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.vscode/
+
+# Large local dataset (keep local, do not push)
+Dataset/
+
+# Generated artifacts (optional to track)
+results/*.png

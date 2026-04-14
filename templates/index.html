@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IDS Model Web Interface</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; background: #f5f6fa; color: #222; }
+    .container { max-width: 980px; margin: 24px auto; padding: 0 16px; }
+    .card { background: #fff; border-radius: 10px; padding: 16px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+    h1 { margin-top: 0; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; }
+    input, button { padding: 8px 10px; border-radius: 8px; border: 1px solid #ccc; }
+    button { cursor: pointer; background: #2f6fed; color: #fff; border: none; }
+    button:hover { background: #2459bf; }
+    .secondary { background: #0d8b72; }
+    .secondary:hover { background: #0a6c58; }
+    .warn { color: #b00020; font-weight: 600; }
+    pre { background: #111; color: #ddd; padding: 12px; border-radius: 8px; overflow: auto; max-height: 420px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+    th { background: #eef2ff; }
+    .muted { color: #555; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>Network IDS - Web Interface</h1>
+      <p class="muted">Uses <code>models/best_model.pt</code> for evaluation and prediction.</p>
+    </div>
+
+    <div class="card">
+      <h3>1) Quick Train (Low Resource)</h3>
+      <form method="post" action="/train">
+        <div class="row">
+          <label>Epochs <input type="number" name="epochs" value="3" min="1" /></label>
+          <label>Batch Size <input type="number" name="batch_size" value="1024" min="16" /></label>
+          <label>Sample Fraction <input type="number" name="sample_frac" value="0.10" min="0.01" max="1" step="0.01" /></label>
+          <label>Max Rows / File <input type="number" name="max_rows_per_file" value="100000" min="1000" step="1000" /></label>
+          <button type="submit">Train Model</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <h3>2) Evaluate Using best_model.pt</h3>
+      <form method="post" action="/evaluate">
+        <button class="secondary" type="submit">Run Evaluation</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h3>3) Predict on Uploaded CSV</h3>
+      <form method="post" action="/predict" enctype="multipart/form-data">
+        <div class="row">
+          <input type="file" name="csv_file" accept=".csv" required />
+          <button type="submit">Predict</button>
+        </div>
+      </form>
+    </div>
+
+    {% if error %}
+      <div class="card warn">{{ error }}</div>
+    {% endif %}
+
+    {% if output %}
+      <div class="card">
+        <h3>Command Output</h3>
+        <pre>{{ output }}</pre>
+      </div>
+    {% endif %}
+
+    {% if prediction %}
+      <div class="card">
+        <h3>Prediction Result</h3>
+        <p><strong>Clean rows used:</strong> {{ prediction.clean_rows }}</p>
+        <p><strong>Sliding windows predicted:</strong> {{ prediction.windows }}</p>
+
+        <h4>Class Distribution</h4>
+        <table>
+          <thead>
+            <tr>
+              <th>Label</th>
+              <th>Count</th>
+              <th>Percentage</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in prediction.distribution %}
+            <tr>
+              <td>{{ row.label }}</td>
+              <td>{{ row.count }}</td>
+              <td>{{ row.percentage }}%</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+
+        <h4>First 20 Predictions</h4>
+        <pre>{{ prediction.preview }}</pre>
+      </div>
+    {% endif %}
+  </div>
+</body>
+</html>
