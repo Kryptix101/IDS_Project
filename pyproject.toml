@@ -1,0 +1,9 @@
+[project]
+name = "nids-lab"
+version = "1.0.0"
+description = "Vercel deployment of the NIDS.lab UI demo (full inference runs locally)."
+requires-python = ">=3.10"
+dependencies = [
+  "flask>=3.0.3,<4.0.0",
+  "numpy>=1.26.0,<3.0.0",
+]

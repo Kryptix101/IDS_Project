@@ -1,13 +1,31 @@
+# Python
 __pycache__/
 *.pyc
+*.pyo
+*.pyd
 .venv/
 venv/
 .env
 
-# OS/editor files
+# OS / editor
 .DS_Store
 Thumbs.db
 .vscode/
+.idea/
 
 # Large local dataset (keep local, do not push)
 Dataset/
+
+# Vercel local artefacts
+.vercel/
+.vercel
+
+# Tooling caches
+.pytest_cache/
+.ruff_cache/
+
+# Emergent-platform local artefacts (not part of the app)
+frontend/
+memory/
+test_reports/
+backend/

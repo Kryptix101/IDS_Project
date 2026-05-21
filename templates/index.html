@@ -3,222 +3,733 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>IDS — train, evaluate, predict</title>
+  <title>NIDS — Deep Learning Intrusion Detection</title>
+  <meta name="description" content="Stacked LSTM intrusion detection trained on CIC-IDS2017. Evaluate the saved checkpoint and run multiclass predictions on network flow CSVs." />
+
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,650&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap"
     rel="stylesheet"
   />
+
   <link
     rel="stylesheet"
     href="{{ url_for('static', filename='css/ids-ui.css') }}"
   />
+
+  <!-- Lucide icons -->
+  <script defer src="https://unpkg.com/lucide@latest"></script>
+  <!-- Chart.js for distribution chart -->
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 <body>
+  <!-- Decorative aurora background -->
+  <div class="aurora" aria-hidden="true">
+    <div class="aurora__blob aurora__blob--teal"></div>
+    <div class="aurora__blob aurora__blob--cyan"></div>
+    <div class="aurora__blob aurora__blob--mint"></div>
+    <div class="aurora__grid"></div>
+  </div>
+
   <div class="app">
-    <header class="site-header">
-      <div class="brand">
-        <span class="logo-mark" aria-hidden="true"></span>
-        <div>
-          <h1>Intrusion detection — control panel</h1>
-          <p class="tagline">
-            Low-footprint training on <code>Dataset/</code>, evaluation and CSV
-            inference against <code>models/best_model.pt</code>.
-          </p>
-        </div>
-      </div>
-      <div class="header-meta">
-        Active checkpoint<br />
-        <code>models/best_model.pt</code>
+
+    <!-- ================== NAV ================== -->
+    <header class="topnav" data-testid="topnav">
+      <a href="/" class="brand" data-testid="brand-link">
+        <span class="brand__mark" aria-hidden="true">
+          <span class="brand__pulse"></span>
+          <i data-lucide="shield-check"></i>
+        </span>
+        <span class="brand__text">
+          <span class="brand__name">NIDS<span class="brand__dot">.</span>lab</span>
+          <span class="brand__sub">Network Intrusion Detection</span>
+        </span>
+      </a>
+
+      <nav class="topnav__links" aria-label="Section navigation">
+        <a href="#overview" class="topnav__link">Overview</a>
+        <a href="#evaluate" class="topnav__link">Evaluate</a>
+        <a href="#predict" class="topnav__link">Predict</a>
+      </nav>
+
+      <div class="topnav__meta">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span class="topnav__meta-text">
+          <span class="topnav__meta-label">Active checkpoint</span>
+          <code>models/best_model.pt</code>
+        </span>
       </div>
     </header>
 
-    <main class="layout">
-      <section class="panel" aria-labelledby="train-title">
-        <div class="panel-header">
-          <div>
-            <div class="panel-step">Step 1</div>
-            <h2 id="train-title">Quick train</h2>
-          </div>
-        </div>
-        <p class="hint">
-          Tuned for modest hardware: subsamples rows and caps per-file reads. For
-          full runs, prefer the CLI in <code>main.py</code>.
-        </p>
-        <form method="post" action="/train">
-          <div class="form-grid">
-            <div class="field">
-              <label for="epochs">Epochs</label>
-              <input
-                id="epochs"
-                type="number"
-                name="epochs"
-                value="3"
-                min="1"
-                required
-              />
-            </div>
-            <div class="field">
-              <label for="batch_size">Batch size</label>
-              <input
-                id="batch_size"
-                type="number"
-                name="batch_size"
-                value="1024"
-                min="16"
-                required
-              />
-            </div>
-            <div class="field">
-              <label for="sample_frac">Sample fraction</label>
-              <input
-                id="sample_frac"
-                type="number"
-                name="sample_frac"
-                value="0.10"
-                min="0.01"
-                max="1"
-                step="0.01"
-                required
-              />
-            </div>
-            <div class="field">
-              <label for="max_rows_per_file">Max rows / file</label>
-              <input
-                id="max_rows_per_file"
-                type="number"
-                name="max_rows_per_file"
-                value="100000"
-                min="1000"
-                step="1000"
-                required
-              />
-            </div>
-            <div class="actions-row grid-span">
-              <button class="btn btn-primary" type="submit">Start training</button>
-            </div>
-          </div>
-        </form>
-      </section>
+    <!-- ================== HERO ================== -->
+    <section class="hero" id="overview" data-testid="hero-section">
+      <div class="hero__pills">
+        <span class="pill pill--accent">
+          <i data-lucide="cpu"></i> Stacked LSTM
+        </span>
+        <span class="pill">CIC-IDS2017</span>
+        <span class="pill">B.Tech CSE · AI &amp; DL · Sem 6</span>
+        <span class="pill pill--ghost">Course 2311332</span>
+      </div>
 
-      <section class="panel" aria-labelledby="eval-title">
-        <div class="panel-header">
-          <div>
-            <div class="panel-step">Step 2</div>
-            <h2 id="eval-title">Evaluate checkpoint</h2>
+      <h1 class="hero__title">
+        Deep-learning intrusion detection,
+        <em>built for clarity.</em>
+      </h1>
+
+      <p class="hero__lede">
+        A research-grade interface for a CIC-IDS2017 stacked LSTM model.
+        Evaluate the saved checkpoint and classify network-flow CSVs into eight
+        intrusion classes — all from one panel.
+      </p>
+
+      <div class="hero__cta">
+        <a href="#predict" class="btn btn--primary" data-testid="hero-cta-predict">
+          <i data-lucide="radar"></i> Run prediction
+          <span class="btn__shimmer" aria-hidden="true"></span>
+        </a>
+        <a href="#evaluate" class="btn btn--ghost" data-testid="hero-cta-evaluate">
+          <i data-lucide="gauge"></i> Evaluate checkpoint
+        </a>
+      </div>
+
+      <!-- Animated stat counters -->
+      <dl class="stats" data-testid="stats-row">
+        <div class="stat">
+          <dt>Attack classes</dt>
+          <dd class="stat__value" data-count="8" data-testid="stat-classes">0</dd>
+          <span class="stat__hint">Multiclass softmax</span>
+        </div>
+        <div class="stat">
+          <dt>Parameters</dt>
+          <dd class="stat__value" data-count="218" data-suffix="K" data-testid="stat-params">0</dd>
+          <span class="stat__hint">Lean, edge-friendly</span>
+        </div>
+        <div class="stat">
+          <dt>Window size</dt>
+          <dd class="stat__value" data-count="10" data-testid="stat-window">0</dd>
+          <span class="stat__hint">Sliding sequence</span>
+        </div>
+        <div class="stat">
+          <dt>Input features</dt>
+          <dd class="stat__value" data-count="68" data-testid="stat-features">0</dd>
+          <span class="stat__hint">Flow-level signals</span>
+        </div>
+      </dl>
+    </section>
+
+    <!-- ================== MODEL OVERVIEW CARD ================== -->
+    <section class="card model-card" aria-labelledby="model-card-title" data-testid="model-overview-card">
+      <div class="card__header">
+        <div class="card__heading">
+          <span class="card__eyebrow"><i data-lucide="layers"></i> Model overview</span>
+          <h2 id="model-card-title">Stacked LSTM · CIC-IDS2017</h2>
+        </div>
+        <span class="badge badge--ok">
+          <span class="badge__dot"></span> Read-only
+        </span>
+      </div>
+
+      <div class="model-card__grid">
+        <div class="model-card__col">
+          <p class="model-card__desc">
+            A stacked LSTM trained on sliding windows of network-flow features
+            from the CIC-IDS2017 dataset. Inputs are windowed at length
+            <code>10</code> across <code>68</code> features; the network emits a
+            multiclass softmax over eight intrusion classes with
+            <strong>~218K parameters</strong>.
+          </p>
+
+          <ul class="model-card__specs">
+            <li><span>Architecture</span><strong>Stacked LSTM (multilayer)</strong></li>
+            <li><span>Sequence length</span><strong>10 timesteps</strong></li>
+            <li><span>Feature width</span><strong>68 flow features</strong></li>
+            <li><span>Output head</span><strong>Softmax · 8 classes</strong></li>
+            <li><span>Parameters</span><strong>~218,000</strong></li>
+            <li><span>Active checkpoint</span><code>models/best_model.pt</code></li>
+          </ul>
+        </div>
+
+        <div class="model-card__col model-card__col--classes">
+          <h3 class="model-card__subtitle">Attack classes detected</h3>
+          <ul class="class-pills" data-testid="attack-classes">
+            <li class="class-pill class-pill--benign"><i data-lucide="shield"></i> BENIGN</li>
+            <li class="class-pill"><i data-lucide="zap"></i> DoS Hulk</li>
+            <li class="class-pill"><i data-lucide="scan-line"></i> PortScan</li>
+            <li class="class-pill"><i data-lucide="waves"></i> DDoS</li>
+            <li class="class-pill"><i data-lucide="flame"></i> DoS GoldenEye</li>
+            <li class="class-pill"><i data-lucide="key-round"></i> FTP-Patator</li>
+            <li class="class-pill"><i data-lucide="terminal-square"></i> SSH-Patator</li>
+            <li class="class-pill"><i data-lucide="bug"></i> Bot</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================== ALERT & RESULTS (conditional) ================== -->
+    {% if error %}
+    <div class="alert" role="alert" data-testid="alert-error">
+      <span class="alert__icon" aria-hidden="true"><i data-lucide="alert-triangle"></i></span>
+      <div>
+        <strong>Something went wrong.</strong>
+        <span>{{ error }}</span>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if output %}
+    <section class="card log-card" aria-live="polite" data-testid="log-output">
+      <div class="card__header">
+        <div class="card__heading">
+          <span class="card__eyebrow"><i data-lucide="terminal"></i> Console output</span>
+          <h2>Run log</h2>
+        </div>
+        <button type="button" class="icon-btn" data-copy="log-pre" aria-label="Copy log output" data-testid="copy-log-btn">
+          <i data-lucide="copy"></i>
+          <span>Copy</span>
+        </button>
+      </div>
+      <pre class="log-pre" id="log-pre">{{ output }}</pre>
+    </section>
+    {% endif %}
+
+    {% if prediction %}
+    <section class="card results-card" data-testid="results-card">
+      <div class="card__header">
+        <div class="card__heading">
+          <span class="card__eyebrow"><i data-lucide="radar"></i> Prediction summary</span>
+          <h2>Classification breakdown</h2>
+        </div>
+        <span class="badge badge--accent">
+          <i data-lucide="check-circle-2"></i> Inference complete
+        </span>
+      </div>
+
+      <div class="result-metrics" data-testid="result-metrics">
+        <div class="result-metric">
+          <span class="result-metric__label">Clean rows</span>
+          <span class="result-metric__value" data-count="{{ prediction.clean_rows }}" data-testid="metric-clean-rows">0</span>
+          <span class="result-metric__hint">After NaN / Inf removal</span>
+        </div>
+        <div class="result-metric">
+          <span class="result-metric__label">Windows scored</span>
+          <span class="result-metric__value" data-count="{{ prediction.windows }}" data-testid="metric-windows">0</span>
+          <span class="result-metric__hint">Sliding sequences (len 10)</span>
+        </div>
+        <div class="result-metric">
+          <span class="result-metric__label">Distinct classes</span>
+          <span class="result-metric__value" data-count="{{ prediction.distribution|length }}" data-testid="metric-distinct">0</span>
+          <span class="result-metric__hint">Observed in this run</span>
+        </div>
+      </div>
+
+      <div class="results-grid">
+        <div class="results-grid__chart">
+          <h3 class="results-grid__title">Class distribution</h3>
+          <div class="chart-wrap">
+            <canvas id="distChart" data-testid="dist-chart"></canvas>
           </div>
         </div>
-        <p class="hint">
-          Runs <code>main.py --mode eval</code> on <code>Dataset/</code> using the
-          saved weights and reports metrics in the log panel.
+
+        <div class="results-grid__table">
+          <h3 class="results-grid__title">Breakdown</h3>
+          <div class="data-table-wrap">
+            <table class="data-table" data-testid="distribution-table">
+              <thead>
+                <tr>
+                  <th scope="col">Label</th>
+                  <th scope="col" class="num">Count</th>
+                  <th scope="col">Share</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for row in prediction.distribution %}
+                <tr data-label="{{ row.label }}">
+                  <td>
+                    <span class="dot dot--{{ loop.index0 % 8 }}"></span>
+                    {{ row.label }}
+                  </td>
+                  <td class="num"><strong>{{ row.count }}</strong></td>
+                  <td class="pct-cell">
+                    <span class="pct-bar" style="--w: {{ row.percentage }}%;" aria-hidden="true"></span>
+                    <span class="pct-text">{{ row.percentage }}%</span>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <details class="preview-block" data-testid="preview-block">
+        <summary>
+          <i data-lucide="chevron-right"></i>
+          First 20 predicted window labels
+        </summary>
+        <ol class="preview-list">
+          {% for label in prediction.preview %}
+          <li>
+            <span class="preview-list__idx">{{ "%02d"|format(loop.index) }}</span>
+            <span class="preview-list__label">{{ label }}</span>
+          </li>
+          {% endfor %}
+        </ol>
+      </details>
+
+      <script id="dist-data" type="application/json">
+        {
+          "labels":  [{% for row in prediction.distribution %}"{{ row.label|e }}"{% if not loop.last %},{% endif %}{% endfor %}],
+          "counts":  [{% for row in prediction.distribution %}{{ row.count }}{% if not loop.last %},{% endif %}{% endfor %}],
+          "percent": [{% for row in prediction.distribution %}{{ row.percentage }}{% if not loop.last %},{% endif %}{% endfor %}]
+        }
+      </script>
+    </section>
+    {% endif %}
+
+    <!-- ================== WORKFLOW: EVALUATE / PREDICT ================== -->
+    <section class="workflow" aria-label="Workflow steps">
+
+      <!-- ========== EVALUATE ========== -->
+      <article class="card step-card" id="evaluate" data-testid="evaluate-card">
+        <div class="card__header">
+          <div class="card__heading">
+            <span class="card__eyebrow">
+              <span class="step-pill">01</span>
+              <i data-lucide="gauge"></i> Evaluate
+            </span>
+            <h2>Score the saved checkpoint</h2>
+          </div>
+          <span class="badge badge--ghost">
+            <i data-lucide="file-check-2"></i> Read-only
+          </span>
+        </div>
+
+        <p class="card__hint">
+          Runs <code>main.py --mode eval</code> against <code>Dataset/</code>
+          using the active weights and reports metrics in the log panel.
         </p>
-        <form method="post" action="/evaluate">
-          <div class="actions-row">
-            <button class="btn btn-secondary" type="submit">
-              Run evaluation
+
+        <form method="post" action="/evaluate" data-testid="evaluate-form">
+          <div class="card__actions card__actions--start">
+            <button class="btn btn--secondary" type="submit" data-testid="submit-evaluate">
+              <i data-lucide="play-circle"></i> Run evaluation
             </button>
+            <span class="card__note">No inputs required — uses checkpoint <code>models/best_model.pt</code>.</span>
           </div>
         </form>
-      </section>
+      </article>
 
-      <section class="panel" aria-labelledby="predict-title">
-        <div class="panel-header">
-          <div>
-            <div class="panel-step">Step 3</div>
-            <h2 id="predict-title">Predict from CSV</h2>
+      <!-- ========== PREDICT ========== -->
+      <article class="card step-card step-card--predict" id="predict" data-testid="predict-card">
+        <div class="card__header">
+          <div class="card__heading">
+            <span class="card__eyebrow">
+              <span class="step-pill">02</span>
+              <i data-lucide="radar"></i> Predict
+            </span>
+            <h2>Classify a CSV of network flows</h2>
           </div>
+          <a
+            class="badge badge--link"
+            href="{{ url_for('static', filename='sample/mixed_network_traffic_sample.csv') }}"
+            download
+            data-testid="download-sample-csv"
+          >
+            <i data-lucide="download"></i> Download sample CSV
+          </a>
         </div>
-        <p class="hint">
+
+        <p class="card__hint">
           Upload a feature CSV (same schema as training data). Rows are cleaned,
-          windowed, and classified; distribution summarizes all sliding windows.
+          windowed at length 10, and classified; the distribution summarises
+          all sliding windows.
         </p>
-        <form method="post" action="/predict" enctype="multipart/form-data">
-          <div class="file-row">
-            <label class="file-input">
-              <input type="file" name="csv_file" accept=".csv" required />
-              <span class="file-input-text">Select a .csv file</span>
-            </label>
-            <button class="btn btn-primary" type="submit">Run prediction</button>
+
+        <form method="post" action="/predict" enctype="multipart/form-data" id="predict-form" data-testid="predict-form">
+          <label class="dropzone" id="dropzone" data-testid="dropzone">
+            <input
+              type="file"
+              name="csv_file"
+              accept=".csv"
+              required
+              id="csv-input"
+              data-testid="csv-input"
+            />
+            <div class="dropzone__inner">
+              <span class="dropzone__icon" aria-hidden="true">
+                <i data-lucide="upload-cloud"></i>
+              </span>
+              <span class="dropzone__title" id="dz-title">
+                Drag &amp; drop your CSV here
+              </span>
+              <span class="dropzone__hint" id="dz-hint">
+                or <span class="dropzone__browse">click to browse</span> — accepts <code>.csv</code> only
+              </span>
+              <span class="dropzone__file" id="dz-file" hidden>
+                <i data-lucide="file-spreadsheet"></i>
+                <span id="dz-file-name"></span>
+                <button type="button" class="dropzone__clear" id="dz-clear" aria-label="Remove file" data-testid="clear-file-btn">
+                  <i data-lucide="x"></i>
+                </button>
+              </span>
+            </div>
+          </label>
+
+          <div class="card__actions">
+            <button class="btn btn--primary" type="submit" id="predict-submit" data-testid="submit-predict">
+              <i data-lucide="radar"></i> Run prediction
+              <span class="btn__shimmer" aria-hidden="true"></span>
+            </button>
+            <span class="card__note">
+              Need a quick test?
+              <a href="{{ url_for('static', filename='sample/mixed_network_traffic_sample.csv') }}" download data-testid="inline-download-sample">
+                Use the bundled sample
+              </a>.
+            </span>
           </div>
         </form>
-      </section>
+      </article>
+    </section>
 
-      {% if error %}
-      <div class="alert" role="alert">{{ error }}</div>
-      {% endif %}
-
-      {% if output %}
-      <section class="panel output-block" aria-live="polite">
-        <h2>Log output</h2>
-        <pre class="pre-wrap">{{ output }}</pre>
-      </section>
-      {% endif %}
-
-      {% if prediction %}
-      <section class="panel results-block">
-        <h2>Prediction summary</h2>
-        <dl class="metrics">
-          <div class="metric">
-            <dt>Clean rows</dt>
-            <dd>{{ prediction.clean_rows }}</dd>
-          </div>
-          <div class="metric">
-            <dt>Windows scored</dt>
-            <dd>{{ prediction.windows }}</dd>
-          </div>
-        </dl>
-
-        <h3 class="subheading">Class distribution</h3>
-        <div class="data-table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th scope="col">Label</th>
-                <th scope="col">Count</th>
-                <th scope="col">Share</th>
-              </tr>
-            </thead>
-            <tbody>
-              {% for row in prediction.distribution %}
-              <tr>
-                <td>{{ row.label }}</td>
-                <td>{{ row.count }}</td>
-                <td class="pct-cell">
-                  <span
-                    class="pct-bar"
-                    style="width: {{ row.percentage }}%;"
-                    aria-hidden="true"
-                  ></span>
-                  <span class="pct-text">{{ row.percentage }}%</span>
-                </td>
-              </tr>
-              {% endfor %}
-            </tbody>
-          </table>
+    <!-- ================== FOOTER ================== -->
+    <footer class="site-footer" data-testid="site-footer">
+      <div class="site-footer__top">
+        <div>
+          <p class="site-footer__title">
+            Deep Learning · 2311332 — B.Tech CSE (AI &amp; Deep Learning) · 6th Semester
+          </p>
+          <p class="site-footer__sub">
+            Final-year project demonstrating stacked-LSTM intrusion detection on CIC-IDS2017.
+          </p>
         </div>
 
-        <h3 class="subheading">First 20 window labels</h3>
-        <pre class="pre-wrap">{% for label in prediction.preview %}{{ loop.index }}. {{ label }}
-{% endfor %}</pre>
-      </section>
-      {% endif %}
-    </main>
+        <div class="authors" data-testid="authors-block">
+          <span class="authors__label">Built by</span>
+          <ul class="authors__list">
+            <li><span class="authors__name">Mayur Kotwal</span></li>
+            <li><span class="authors__name">Kartik Saste</span></li>
+            <li><span class="authors__name">Sourabh Lawand</span></li>
+          </ul>
+          <span class="authors__guide">
+            <i data-lucide="graduation-cap"></i> Guide · Prof. Diptee Ghusse
+          </span>
+        </div>
+      </div>
 
-    <footer class="site-footer">
-      Flask UI for the IDS project — keep this tab open while long jobs finish;
-      refresh is not required after submit.
+      <div class="site-footer__bottom">
+        <span>© NIDS.lab — final-year deep-learning project.</span>
+        <span class="site-footer__pulse">
+          <span class="status-dot"></span> Flask · keep this tab open while long jobs finish
+        </span>
+      </div>
     </footer>
   </div>
+
+  <!-- ================== SCRIPTS ================== -->
   <script>
     (function () {
-      document.querySelectorAll(".file-input input[type=file]").forEach(function (input) {
-        var text = input.closest(".file-input").querySelector(".file-input-text");
-        if (!text) return;
+      "use strict";
+
+      // ---------- Initialise lucide icons safely (script is deferred) ----------
+      function initIcons() {
+        if (window.lucide && typeof window.lucide.createIcons === "function") {
+          window.lucide.createIcons();
+        }
+      }
+
+      // ---------- Animated counters (IntersectionObserver) ----------
+      function animateCount(el) {
+        if (el.dataset.animated === "1") return;
+        el.dataset.animated = "1";
+        var target = parseFloat(el.getAttribute("data-count") || "0");
+        var suffix = el.getAttribute("data-suffix") || "";
+        var duration = 900;
+        var start = performance.now();
+        function step(now) {
+          var p = Math.min(1, (now - start) / duration);
+          // easeOutCubic
+          var eased = 1 - Math.pow(1 - p, 3);
+          var v = target * eased;
+          var rendered;
+          if (Number.isInteger(target)) {
+            rendered = Math.round(v).toLocaleString();
+          } else {
+            rendered = v.toFixed(1);
+          }
+          el.textContent = rendered + suffix;
+          if (p < 1) requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
+      }
+
+      function setupCounters() {
+        var nodes = document.querySelectorAll("[data-count]");
+        if (!("IntersectionObserver" in window)) {
+          nodes.forEach(animateCount);
+          return;
+        }
+        var io = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              animateCount(entry.target);
+              io.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.05, rootMargin: "0px 0px -10% 0px" });
+        nodes.forEach(function (n) {
+          // If already in viewport at boot, animate immediately so users don't see
+          // a stuck "0" before the first scroll event.
+          var rect = n.getBoundingClientRect();
+          var inView =
+            rect.top < (window.innerHeight || document.documentElement.clientHeight) &&
+            rect.bottom > 0;
+          if (inView) {
+            animateCount(n);
+          } else {
+            io.observe(n);
+          }
+        });
+      }
+
+      // ---------- Drag & drop CSV ----------
+      function setupDropzone() {
+        var dz = document.getElementById("dropzone");
+        var input = document.getElementById("csv-input");
+        if (!dz || !input) return;
+
+        var titleEl = document.getElementById("dz-title");
+        var hintEl = document.getElementById("dz-hint");
+        var fileEl = document.getElementById("dz-file");
+        var nameEl = document.getElementById("dz-file-name");
+        var clearBtn = document.getElementById("dz-clear");
+
+        function showFile(file) {
+          if (!file) {
+            fileEl.hidden = true;
+            titleEl.hidden = false;
+            hintEl.hidden = false;
+            dz.classList.remove("dropzone--has-file");
+            return;
+          }
+          nameEl.textContent = file.name + "  (" + (file.size / 1024).toFixed(1) + " KB)";
+          fileEl.hidden = false;
+          titleEl.hidden = true;
+          hintEl.hidden = true;
+          dz.classList.add("dropzone--has-file");
+        }
+
         input.addEventListener("change", function () {
           var f = input.files && input.files[0];
-          text.textContent = f ? f.name : "Select a .csv file";
+          showFile(f);
         });
+
+        clearBtn.addEventListener("click", function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          input.value = "";
+          showFile(null);
+        });
+
+        ["dragenter", "dragover"].forEach(function (ev) {
+          dz.addEventListener(ev, function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            dz.classList.add("dropzone--drag");
+          });
+        });
+        ["dragleave", "dragend", "drop"].forEach(function (ev) {
+          dz.addEventListener(ev, function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            dz.classList.remove("dropzone--drag");
+          });
+        });
+
+        dz.addEventListener("drop", function (e) {
+          var files = e.dataTransfer && e.dataTransfer.files;
+          if (!files || !files.length) return;
+          var first = files[0];
+          if (!/\.csv$/i.test(first.name)) {
+            dz.classList.add("dropzone--err");
+            setTimeout(function () { dz.classList.remove("dropzone--err"); }, 700);
+            return;
+          }
+          try {
+            var dt = new DataTransfer();
+            dt.items.add(first);
+            input.files = dt.files;
+          } catch (err) {
+            // ignore — fallback: user must click
+          }
+          showFile(first);
+        });
+      }
+
+      // ---------- Submission loading state ----------
+      function setupLoadingStates() {
+        document.querySelectorAll("form").forEach(function (form) {
+          form.addEventListener("submit", function () {
+            var btns = form.querySelectorAll("button[type=submit]");
+            btns.forEach(function (b) {
+              b.classList.add("is-loading");
+              b.disabled = true;
+              if (!b.dataset.original) b.dataset.original = b.innerHTML;
+              b.innerHTML =
+                '<span class="spinner" aria-hidden="true"></span> Running…';
+            });
+          });
+        });
+      }
+
+      // ---------- Copy log to clipboard ----------
+      function setupCopy() {
+        document.querySelectorAll("[data-copy]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var id = btn.getAttribute("data-copy");
+            var src = document.getElementById(id);
+            if (!src) return;
+            var text = src.textContent || "";
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(text).then(function () {
+                var orig = btn.innerHTML;
+                btn.innerHTML = '<i data-lucide="check"></i><span>Copied</span>';
+                if (window.lucide) window.lucide.createIcons();
+                setTimeout(function () {
+                  btn.innerHTML = orig;
+                  if (window.lucide) window.lucide.createIcons();
+                }, 1400);
+              });
+            }
+          });
+        });
+      }
+
+      // ---------- Smooth nav scroll active state ----------
+      function setupNavHighlight() {
+        var links = document.querySelectorAll(".topnav__link");
+        if (!links.length) return;
+        var map = {};
+        links.forEach(function (l) {
+          var id = (l.getAttribute("href") || "").replace("#", "");
+          if (id) map[id] = l;
+        });
+        var ids = Object.keys(map);
+        if (!ids.length || !("IntersectionObserver" in window)) return;
+        var io = new IntersectionObserver(function (entries) {
+          entries.forEach(function (e) {
+            var id = e.target.id;
+            var link = map[id];
+            if (!link) return;
+            if (e.isIntersecting) {
+              links.forEach(function (l) { l.classList.remove("is-active"); });
+              link.classList.add("is-active");
+            }
+          });
+        }, { rootMargin: "-40% 0px -55% 0px", threshold: 0.01 });
+        ids.forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el) io.observe(el);
+        });
+      }
+
+      // ---------- Chart.js distribution ----------
+      function setupChart() {
+        var canvas = document.getElementById("distChart");
+        var dataEl = document.getElementById("dist-data");
+        if (!canvas || !dataEl || !window.Chart) return;
+        var payload;
+        try {
+          payload = JSON.parse(dataEl.textContent);
+        } catch (e) {
+          return;
+        }
+        var palette = [
+          "#0d9488", "#06b6d4", "#22c55e", "#f59e0b",
+          "#ef4444", "#8b5cf6", "#ec4899", "#3b82f6"
+        ];
+        var bg = payload.labels.map(function (_, i) { return palette[i % palette.length]; });
+
+        new window.Chart(canvas.getContext("2d"), {
+          type: "bar",
+          data: {
+            labels: payload.labels,
+            datasets: [{
+              label: "Predicted windows",
+              data: payload.counts,
+              backgroundColor: bg.map(function (c) { return c + "CC"; }),
+              borderColor: bg,
+              borderWidth: 1.5,
+              borderRadius: 10,
+              borderSkipped: false,
+              maxBarThickness: 56
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: { duration: 800, easing: "easeOutCubic" },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: "#0f172a",
+                titleColor: "#e2e8f0",
+                bodyColor: "#e2e8f0",
+                padding: 12,
+                cornerRadius: 8,
+                displayColors: false,
+                callbacks: {
+                  label: function (ctx) {
+                    var pct = payload.percent[ctx.dataIndex];
+                    return ctx.parsed.y.toLocaleString() + " windows  ·  " + pct + "%";
+                  }
+                }
+              }
+            },
+            scales: {
+              x: {
+                grid: { display: false },
+                ticks: {
+                  color: "#475569",
+                  font: { family: "Plus Jakarta Sans", size: 11, weight: "500" },
+                  maxRotation: 30,
+                  minRotation: 0
+                }
+              },
+              y: {
+                beginAtZero: true,
+                grid: { color: "rgba(15,23,42,0.06)" },
+                border: { display: false },
+                ticks: {
+                  color: "#64748b",
+                  font: { family: "JetBrains Mono", size: 11 }
+                }
+              }
+            }
+          }
+        });
+      }
+
+      // ---------- Boot ----------
+      function boot() {
+        initIcons();
+        setupCounters();
+        setupDropzone();
+        setupLoadingStates();
+        setupCopy();
+        setupNavHighlight();
+        setupChart();
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", boot);
+      } else {
+        boot();
+      }
+      // Re-init icons after Lucide finishes loading
+      window.addEventListener("load", function () {
+        initIcons();
       });
     })();
   </script>

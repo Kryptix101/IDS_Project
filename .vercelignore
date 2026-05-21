@@ -1,0 +1,34 @@
+# Local artefacts that should not ship to Vercel
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+
+# Heavy local-only directories — not needed in demo deployment
+Dataset/
+results/
+models/
+src/
+main.py
+sample_data/
+requirements.txt
+
+# Local supervisor shim
+frontend/
+
+# IDE
+.idea/
+.vscode/
+
+# Misc
+*.log
+*.tmp
+.emergent/
+memory/
+test_reports/
+backend/
+tools/
+
+# We do NOT need the .git history shipped to Vercel
+.git/
+.gitignore
